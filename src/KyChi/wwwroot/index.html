@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KyChi — PlayStation Remote Play Launcher</title>
+  <link rel="icon" type="image/svg+xml" href="assets/kychi.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-ambient="cobalt">
+  <!-- Ambient dynamic backdrop glow -->
+  <div class="ambient-layer" aria-hidden="true">
+    <div class="ambient-orb orb-primary"></div>
+    <div class="ambient-orb orb-secondary"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <!-- App Shell -->
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <img class="brand-logo-img" src="assets/kychi.svg" alt="" />
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">KyChi</h1>
+            <span id="appVersionBadge" class="version-chip">v0.1.0</span>
+          </div>
+          <p class="brand-subtitle">Lightweight Frontend for chiaki-ng</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <!-- Gamepad Connected Indicator -->
+        <div id="gamepadPill" class="status-pill gamepad-pill hidden" title="Controller navigation active">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="6" width="20" height="12" rx="5" />
+            <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01" stroke-linecap="round" />
+          </svg>
+          <span id="gamepadLabel">Controller Ready</span>
+        </div>
+
+        <!-- PSN Sync Status Pill -->
+        <button id="psnStatusBtn" type="button" class="status-pill" data-nav="topbar" title="Connect or sync PlayStation Network recent games">
+          <span class="status-dot"></span>
+          <span id="psnStatusText">Connect PSN</span>
+        </button>
+
+        <!-- chiaki-ng Detection Status Pill -->
+        <button id="chiakiStatusBtn" type="button" class="status-pill status-checking" data-nav="topbar" title="Inspect chiaki-ng detection status">
+          <span class="status-dot"></span>
+          <span id="chiakiStatusText">Checking chiaki-ng...</span>
+        </button>
+
+        <!-- Add Console Button -->
+        <button id="addProfileBtn" type="button" class="btn btn-primary" data-nav="topbar">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+          </svg>
+          <span>Add Console</span>
+        </button>
+
+        <!-- Settings Drawer Toggle -->
+        <button id="openSettingsBtn" type="button" class="btn btn-ghost icon-btn" data-nav="topbar" aria-label="Settings" title="Settings (S)">
+          <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Restored Session / Notification Banner -->
+      <div id="sessionBanner" class="notice-banner hidden" role="status">
+        <div class="notice-content">
+          <span class="notice-dot"></span>
+          <span id="sessionBannerText"></span>
+        </div>
+        <button id="dismissBannerBtn" type="button" class="btn-text">Dismiss</button>
+      </div>
+
+      <!-- Discovered chiaki-ng Registry Profiles Import Strip -->
+      <section id="discoveredStrip" class="discovered-strip hidden" aria-label="Detected chiaki-ng profiles">
+        <div class="discovered-info">
+          <div class="discovered-badge">Detected on PC</div>
+          <div>
+            <h2 class="discovered-title">Found existing <code>chiaki-ng</code> profile(s)</h2>
+            <p class="discovered-desc">Import your registered PlayStation profiles into KyChi in one click.</p>
+          </div>
+        </div>
+        <div id="discoveredChipsContainer" class="discovered-chips"></div>
+      </section>
+
+      <!-- Section Heading (shown when profiles exist) -->
+      <div id="gridHeader" class="section-header hidden">
+        <div>
+          <h2 class="section-title">Your Consoles</h2>
+          <p class="section-subtitle">Select a console to launch Remote Play and put KyChi into zero-overhead listener mode.</p>
+        </div>
+      </div>
+
+      <!-- Console Profile Card Grid -->
+      <section id="profilesGrid" class="profiles-grid hidden" aria-label="Console launch profiles"></section>
+
+      <!-- Recent & Pinned Games Shelf (PSN Library + OCR Auto-Launch) -->
+      <section id="gamesSection" class="games-section hidden" aria-label="Recent PlayStation games">
+        <div class="section-header games-header">
+          <div>
+            <div class="games-title-row">
+              <h2 class="section-title">Quick-Launch Games</h2>
+              <span class="ocr-badge" title="Uses Windows OCR on connect to navigate PS5 Switcher / Home / Library and launch the game (English PS5 UI)">PS5 Autopilot OCR</span>
+              <span id="gamesRowStatusBadge" class="version-chip hidden"></span>
+            </div>
+            <p class="section-subtitle">Click a game to connect via <code>chiaki-ng</code> and let KyChi's autopilot launch it via Switcher, Home, or Library first-letter search.</p>
+          </div>
+          <div class="games-toolbar">
+            <div id="targetConsolePickerWrap" class="target-console-picker hidden">
+              <label for="gamesTargetConsoleSelect">Target:</label>
+              <select id="gamesTargetConsoleSelect" data-nav="main"></select>
+            </div>
+            <button id="expandLibraryBtn" type="button" class="btn btn-secondary btn-sm hidden" data-nav="main">Expand Library</button>
+            <button id="toggleManualGameBarBtn" type="button" class="btn btn-secondary btn-sm" data-nav="main">+ Quick-Add Title</button>
+            <button id="syncPsnShelfBtn" type="button" class="btn btn-secondary btn-sm" data-nav="main">PSN Library</button>
+          </div>
+        </div>
+
+        <!-- Inline Quick-Add Manual Game Title Form -->
+        <form id="manualGameForm" class="manual-game-bar hidden">
+          <input id="manualGameNameInput" type="text" maxlength="80" placeholder="Enter exact PS5 game title (e.g., Grand Theft Auto VI)" data-nav="main" />
+          <select id="manualGamePlatformSelect" data-nav="main">
+            <option value="PS5">PS5</option>
+            <option value="PS4">PS4</option>
+          </select>
+          <button type="submit" class="btn btn-primary btn-sm" data-nav="main">Pin Game</button>
+          <button id="cancelManualGameBtn" type="button" class="btn btn-ghost btn-sm" data-nav="main">Cancel</button>
+        </form>
+
+        <!-- Single-Row / Row-Virtualized Viewport (preloads ±1 row, unloads textures ≥2 rows away) -->
+        <div id="gamesViewport" class="games-viewport collapsed">
+          <div id="gamesGrid" class="games-grid"></div>
+        </div>
+
+        <div id="libraryRowNavFooter" class="library-row-footer hidden">
+          <button id="prevGameRowBtn" type="button" class="btn btn-secondary btn-sm" data-nav="main">&uarr; Previous Row</button>
+          <span id="libraryRowCounter" class="library-row-counter">Row 1 of 1</span>
+          <button id="nextGameRowBtn" type="button" class="btn btn-secondary btn-sm" data-nav="main">Next Row &darr;</button>
+        </div>
+
+        <div id="gamesEmptyCallout" class="games-empty-callout hidden">
+          <p>Link PlayStation Network to pull your recent games &amp; official Sony cover art automatically, or pin any game title manually for one-click PS5 Switcher OCR launch.</p>
+          <div class="games-empty-actions">
+            <button id="connectPsnCalloutBtn" type="button" class="btn btn-primary btn-sm" data-nav="main">Connect PSN Account</button>
+            <button id="manualPinCalloutBtn" type="button" class="btn btn-secondary btn-sm" data-nav="main">+ Pin Game Title Manually</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Graceful Empty State -->
+      <section id="emptyState" class="empty-state hidden" aria-label="Get started with KyChi">
+        <div class="empty-hero-logo" aria-hidden="true">
+          <img src="assets/kychi.svg" alt="" />
+        </div>
+        <h2 class="empty-title">Connect Your First PlayStation Profile</h2>
+        <p class="empty-lead">
+          On Windows, KyChi launches specific consoles reliably via <code>chiaki-ng --profile &lt;name&gt;</code> paired with <strong>Auto-Connect</strong>.
+        </p>
+
+        <div class="onboarding-steps-grid">
+          <div class="step-card">
+            <span class="step-num">1</span>
+            <h3>Configure in chiaki-ng</h3>
+            <p>Open <code>chiaki-ng</code>, register your PS5 or PS4, create or select a profile under <em>Settings &rarr; Config</em>, and enable <strong>Auto-Connect</strong>.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">2</span>
+            <h3>Add Card in KyChi</h3>
+            <p>Link that exact profile name here (or use 1-click import if detected), pick a console nickname, and add optional custom cover art.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">3</span>
+            <h3>Zero-Overhead Play</h3>
+            <p>Hit <strong>Play</strong>: KyChi spawns <code>chiaki-ng</code>, completely destroys its WebView window to free GPU/RAM, and listens quietly until you finish.</p>
+          </div>
+        </div>
+
+        <div class="empty-actions">
+          <button id="emptyAddProfileBtn" type="button" class="btn btn-primary btn-lg" data-nav="main">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+            </svg>
+            <span>Create Console Profile</span>
+          </button>
+          <button id="emptyOpenChiakiBtn" type="button" class="btn btn-secondary btn-lg" data-nav="main">
+            <span>Open chiaki-ng to Pair / Enable Auto-Connect</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Controller / Keyboard Footer Legend -->
+    <footer class="footer-bar">
+      <div class="hint-group">
+        <span class="hint-item"><kbd>Arrows</kbd> / <kbd>D-Pad</kbd> Navigate</span>
+        <span class="hint-item"><kbd>Enter</kbd> / <kbd>Cross / A</kbd> Play</span>
+        <span class="hint-item"><kbd>E</kbd> / <kbd>Triangle / Y</kbd> Edit</span>
+        <span class="hint-item"><kbd>N</kbd> Add Console</span>
+        <span class="hint-item"><kbd>S</kbd> / <kbd>Options</kbd> Settings</span>
+      </div>
+      <div class="footer-meta">
+        <span id="postStreamModeIndicator">After stream: Reopen KyChi</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: chiaki-ng Dependency Detection & Onboarding Modal
+       ===================================================================== -->
+  <div id="onboardingModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+    <div class="modal-panel modal-lg">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="badge badge-amber">Dependency Required</span>
+          <h2 id="onboardingTitle">Set Up Official <code>chiaki-ng</code></h2>
+        </div>
+        <button id="closeOnboardingBtn" type="button" class="btn btn-ghost icon-btn" data-nav="onboarding" aria-label="Close modal">
+          &times;
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-intro">
+          <strong>KyChi</strong> is a lightweight standalone launcher that wraps the official upstream <code>chiaki-ng</code> client.
+          To keep updates safe and authentic, KyChi never bundles third-party binaries. Choose either official installation method below:
+        </p>
+
+        <div class="install-options-grid">
+          <!-- Option 1: Official GitHub Releases -->
+          <div class="install-card">
+            <div class="install-card-head">
+              <span class="option-tag">Option 1 &bull; Recommended</span>
+              <h3>Official GitHub Releases</h3>
+            </div>
+            <p class="install-instructions">
+              Download and install the latest official release (<code>chiaki-ng-win_x64-MSYS2-installer.exe</code>), then click <strong>Continue / Re-check</strong>.
+            </p>
+            <div class="install-actions">
+              <button id="openReleasesBtn" type="button" class="btn btn-primary" data-nav="onboarding">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Open Official Releases Page</span>
+              </button>
+              <button id="recheckInstallBtn" type="button" class="btn btn-secondary" data-nav="onboarding">
+                <span>Continue / Re-check</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Option 2: Automated Winget Install -->
+          <div class="install-card">
+            <div class="install-card-head">
+              <span id="wingetAvailabilityTag" class="option-tag">Option 2 &bull; Windows Package Manager</span>
+              <h3>Install via <code>winget</code></h3>
+            </div>
+            <p class="install-instructions">
+              Approve running the official upstream WinGet package command in the background:
+            </p>
+            <code class="cmd-snippet">winget install --id=StreetPea.chiaki-ng -e</code>
+
+            <div id="wingetProgressBox" class="winget-progress-box hidden">
+              <div class="progress-bar-track">
+                <div id="wingetProgressFill" class="progress-bar-fill indeterminate"></div>
+              </div>
+              <p id="wingetProgressText" class="winget-log-line">Preparing winget...</p>
+            </div>
+
+            <div class="install-actions">
+              <button id="runWingetBtn" type="button" class="btn btn-accent" data-nav="onboarding">
+                <span>Approve &amp; Install via winget</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="manual-locate-bar">
+          <span>Using a portable folder or custom directory?</span>
+          <button id="onboardingBrowseExeBtn" type="button" class="btn-link" data-nav="onboarding">
+            Locate <code>chiaki.exe</code> manually...
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: Add / Edit Console Profile Modal
+       ===================================================================== -->
+  <div id="profileModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-panel modal-lg">
+      <div class="modal-header">
+        <h2 id="profileModalTitle">Add Console Profile</h2>
+        <button id="closeProfileModalBtn" type="button" class="btn btn-ghost icon-btn" data-nav="profile-modal" aria-label="Close">
+          &times;
+        </button>
+      </div>
+
+      <form id="profileForm" class="modal-body form-layout">
+        <input type="hidden" id="profileIdInput" />
+        <input type="hidden" id="profileCoverFileInput" />
+
+        <div class="form-two-col">
+          <!-- Left Column: Inputs -->
+          <div class="form-fields">
+            <div class="field-group">
+              <label for="profileNicknameInput">Console Nickname</label>
+              <input id="profileNicknameInput" type="text" required maxlength="60" placeholder="e.g., Living Room PS5" data-nav="profile-modal" />
+            </div>
+
+            <div class="field-group">
+              <div class="label-row">
+                <label for="chiakiProfileNameInput"><code>chiaki-ng</code> Profile Name (<code>--profile</code>)</label>
+              </div>
+              <input id="chiakiProfileNameInput" type="text" maxlength="64" placeholder="e.g., PS5-LivingRoom (or leave blank for Default)" data-nav="profile-modal" />
+              <p class="field-hint">
+                Matches the profile created in <code>chiaki-ng</code> (<em>Settings &rarr; Config &rarr; Profile</em>) with <strong>Auto-Connect</strong> enabled. Leave blank to launch your default <code>chiaki-ng</code> profile.
+              </p>
+              <div id="modalDiscoveredQuickFill" class="quick-fill-row hidden"></div>
+            </div>
+
+            <div class="field-row-split">
+              <div class="field-group">
+                <label for="consoleModelSelect">Console Model</label>
+                <select id="consoleModelSelect" data-nav="profile-modal">
+                  <option value="PS5">PlayStation 5</option>
+                  <option value="PS5 Pro">PlayStation 5 Pro</option>
+                  <option value="PS4">PlayStation 4</option>
+                  <option value="PS4 Pro">PlayStation 4 Pro</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label for="fullscreenOverrideSelect">Display Mode</label>
+                <select id="fullscreenOverrideSelect" data-nav="profile-modal">
+                  <option value="inherit">Use Global Preference</option>
+                  <option value="true">Fullscreen (--fullscreen)</option>
+                  <option value="false">Windowed</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="targetMonitorOverrideSelect">Target Monitor</label>
+              <select id="targetMonitorOverrideSelect" data-nav="profile-modal">
+                <option value="">Use Global Monitor Setting</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="profileNotesInput">Subtitle / Connection Tag <span class="muted">(optional)</span></label>
+              <input id="profileNotesInput" type="text" maxlength="70" placeholder="e.g., Gigabit LAN • 1080p60 HDR" data-nav="profile-modal" />
+            </div>
+          </div>
+
+          <!-- Right Column: Live Card Preview & Cover Art -->
+          <div class="cover-editor-col">
+            <label>Card Banner &amp; Accent Theme</label>
+            <div id="coverPreviewBox" class="cover-preview-box" data-theme="cobalt">
+              <img id="coverPreviewImg" class="cover-preview-img hidden" alt="Custom cover preview" />
+              <div id="coverPreviewPlaceholder" class="cover-placeholder-art">
+                <span class="preview-glyphs">△ ○ × □</span>
+              </div>
+              <span id="previewModelBadge" class="card-model-badge">PS5</span>
+            </div>
+
+            <div class="cover-buttons-row">
+              <button id="pickCoverBtn" type="button" class="btn btn-secondary btn-sm" data-nav="profile-modal">
+                Choose Custom Image...
+              </button>
+              <button id="clearCoverBtn" type="button" class="btn btn-ghost btn-sm hidden" data-nav="profile-modal">
+                Reset Art
+              </button>
+            </div>
+
+            <div class="theme-swatches" id="themeSwatches" role="radiogroup" aria-label="Accent color theme">
+              <button type="button" class="swatch active" data-theme="cobalt" title="PlayStation Cobalt" data-nav="profile-modal"></button>
+              <button type="button" class="swatch" data-theme="violet" title="Galactic Violet" data-nav="profile-modal"></button>
+              <button type="button" class="swatch" data-theme="emerald" title="Jade Emerald" data-nav="profile-modal"></button>
+              <button type="button" class="swatch" data-theme="amber" title="Solar Amber" data-nav="profile-modal"></button>
+              <button type="button" class="swatch" data-theme="crimson" title="Crimson Red" data-nav="profile-modal"></button>
+              <button type="button" class="swatch" data-theme="slate" title="Stealth Slate" data-nav="profile-modal"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cli-preview-bar">
+          <span class="cli-label">Launch Command:</span>
+          <code id="liveCliPreview">chiaki.exe --fullscreen --exit-app-on-stream-exit</code>
+        </div>
+
+        <div class="modal-footer">
+          <button id="deleteProfileBtn" type="button" class="btn btn-danger hidden" data-nav="profile-modal">
+            Delete Profile
+          </button>
+          <div class="modal-footer-right">
+            <button id="openInChiakiModalBtn" type="button" class="btn btn-ghost" data-nav="profile-modal" title="Open this profile in chiaki-ng to configure Auto-Connect">
+              Configure in chiaki-ng
+            </button>
+            <button id="cancelProfileModalBtn" type="button" class="btn btn-secondary" data-nav="profile-modal">
+              Cancel
+            </button>
+            <button id="saveProfileBtn" type="submit" class="btn btn-primary" data-nav="profile-modal">
+              Save Console
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: Connect / Manage PlayStation Network Library Modal
+       ===================================================================== -->
+  <div id="psnModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="psnModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="badge badge-blue">PSN Library</span>
+          <h2 id="psnModalTitle">Connect PlayStation Network</h2>
+        </div>
+        <button id="closePsnModalBtn" type="button" class="btn btn-ghost icon-btn" data-nav="psn-modal" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-intro">
+          Link your PSN session to pull your <strong>Recently Played Games</strong> and official high-res Sony cover art.
+          Your OAuth refresh token is encrypted locally using <strong>Windows DPAPI</strong> (tied exclusively to your Windows user account).
+        </p>
+
+        <div id="psnConnectedCard" class="psn-connected-card hidden">
+          <div>
+            <strong>PSN Account Connected</strong>
+            <p id="psnSyncSummaryText" class="field-hint">Synced games ready.</p>
+          </div>
+          <div class="psn-connected-actions">
+            <button id="refreshPsnNowBtn" type="button" class="btn btn-primary btn-sm" data-nav="psn-modal">Refresh Games Now</button>
+            <button id="disconnectPsnBtn" type="button" class="btn btn-danger btn-sm" data-nav="psn-modal">Disconnect</button>
+          </div>
+        </div>
+
+        <div class="install-options-grid">
+          <div class="install-card">
+            <span class="option-tag">Step 1 &bull; Browser Sign-In</span>
+            <h3>Get Your Sony NPSSO Token</h3>
+            <p class="install-instructions">
+              1. Sign into <strong>playstation.com</strong> in your default browser.<br />
+              2. Click <strong>Open NPSSO Token Page</strong> below and copy the JSON text (<code>{"npsso":"..."}</code>).
+            </p>
+            <div class="install-actions">
+              <button id="openPsnLoginBtn" type="button" class="btn btn-secondary btn-sm" data-nav="psn-modal">1. Open PlayStation.com</button>
+              <button id="openPsnCookieBtn" type="button" class="btn btn-primary btn-sm" data-nav="psn-modal">2. Open NPSSO Token Page</button>
+            </div>
+          </div>
+
+          <div class="install-card">
+            <span class="option-tag">Step 2 &bull; Link &amp; Sync</span>
+            <h3>Paste NPSSO Token</h3>
+            <p class="install-instructions">
+              Paste either the 64-character token or the entire <code>{"npsso":"..."}</code> JSON response:
+            </p>
+            <input id="npssoInput" type="text" placeholder='{"npsso":"64-character-code..."}' data-nav="psn-modal" style="margin-bottom: 10px;" />
+            <div class="install-actions">
+              <button id="connectPsnSubmitBtn" type="button" class="btn btn-accent" data-nav="psn-modal">Connect &amp; Sync Library</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       DRAWER: Settings Slide-Over Drawer
+       ===================================================================== -->
+  <div id="settingsBackdrop" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsDrawerTitle">
+    <aside class="settings-drawer">
+      <div class="drawer-header">
+        <h2 id="settingsDrawerTitle">Launcher Settings</h2>
+        <button id="closeSettingsBtn" type="button" class="btn btn-ghost icon-btn" data-nav="settings" aria-label="Close settings">
+          &times;
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Lifecycle Section -->
+        <section class="settings-group">
+          <h3 class="settings-group-title">Stream Lifecycle</h3>
+          <p class="settings-group-desc">
+            When a stream starts, KyChi destroys its WebView window completely so RAM and GPU overhead drop to zero.
+          </p>
+
+          <div class="setting-row-block">
+            <label for="onStreamExitSelect">When <code>chiaki-ng</code> exits</label>
+            <select id="onStreamExitSelect" data-nav="settings">
+              <option value="reopen">Reopen KyChi dashboard</option>
+              <option value="exit">Exit KyChi completely</option>
+            </select>
+          </div>
+
+          <div class="setting-row-block">
+            <label for="targetMonitorSelect">Stream Target Display</label>
+            <select id="targetMonitorSelect" data-nav="settings">
+              <option value="kychi">Same monitor as KyChi (Recommended)</option>
+              <option value="primary">Primary Windows Monitor</option>
+            </select>
+          </div>
+
+          <label class="toggle-row" for="prefFullscreenToggle">
+            <div>
+              <span class="toggle-title">Launch in Fullscreen (<code>--fullscreen</code>)</span>
+              <span class="toggle-sub">Default fullscreen flag passed to <code>chiaki-ng</code></span>
+            </div>
+            <input id="prefFullscreenToggle" type="checkbox" checked data-nav="settings" />
+          </label>
+
+          <label class="toggle-row" for="prefOcrAutoLaunchToggle">
+            <div>
+              <span class="toggle-title">PS5 Switcher OCR Game Auto-Launch</span>
+              <span class="toggle-sub">Navigates PS5 Switcher / Home via Windows OCR when clicking a game card (English PS5 UI)</span>
+            </div>
+            <input id="prefOcrAutoLaunchToggle" type="checkbox" checked data-nav="settings" />
+          </label>
+
+          <label class="toggle-row" for="prefExitOnStreamEndToggle">
+            <div>
+              <span class="toggle-title">Auto-close <code>chiaki-ng</code> on stream end</span>
+              <span class="toggle-sub">Automatically shuts down the <code>chiaki-ng</code> menu window after a stream closes, fails to connect, or crashes</span>
+            </div>
+            <input id="prefExitOnStreamEndToggle" type="checkbox" checked data-nav="settings" />
+          </label>
+        </section>
+
+        <!-- chiaki-ng Binary Section -->
+        <section class="settings-group">
+          <h3 class="settings-group-title"><code>chiaki-ng</code> Binary Detection</h3>
+
+          <div class="detection-card">
+            <div class="detection-line">
+              <span class="det-key">Status</span>
+              <span id="settingsDetStatus" class="det-val">Checking...</span>
+            </div>
+            <div class="detection-line">
+              <span class="det-key">Source</span>
+              <span id="settingsDetSource" class="det-val">&mdash;</span>
+            </div>
+            <div class="detection-line">
+              <span class="det-key">Resolved Path</span>
+              <code id="settingsDetPath" class="det-path">Not detected</code>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="exeOverrideInput">Executable Path Override <span class="muted">(optional)</span></label>
+            <div class="input-with-btn">
+              <input id="exeOverrideInput" type="text" placeholder="Auto-detect from Windows / PATH" data-nav="settings" />
+              <button id="browseExeSettingsBtn" type="button" class="btn btn-secondary btn-sm" data-nav="settings">Browse...</button>
+            </div>
+          </div>
+
+          <div class="settings-inline-actions">
+            <button id="clearExeOverrideBtn" type="button" class="btn btn-ghost btn-sm" data-nav="settings">Reset to Auto-Detect</button>
+            <button id="recheckSettingsBtn" type="button" class="btn btn-secondary btn-sm" data-nav="settings">Re-check</button>
+            <button id="openOnboardingFromSettingsBtn" type="button" class="btn btn-ghost btn-sm" data-nav="settings">Setup Guide</button>
+          </div>
+        </section>
+
+        <!-- Config Storage Section -->
+        <section class="settings-group">
+          <h3 class="settings-group-title">Local Configuration</h3>
+          <p class="settings-group-desc">All profiles, cover art, and preferences are stored locally in JSON:</p>
+          <code id="configPathDisplay" class="det-path">%APPDATA%\KyChi\config.json</code>
+          <div class="settings-inline-actions" style="margin-top: 10px;">
+            <button id="openConfigFolderBtn" type="button" class="btn btn-secondary btn-sm" data-nav="settings">
+              Open Config Folder
+            </button>
+            <button id="createShortcutsBtn" type="button" class="btn btn-secondary btn-sm" data-nav="settings">
+              Create Desktop &amp; Start Menu Shortcuts
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div class="drawer-footer">
+        <button id="saveSettingsBtn" type="button" class="btn btn-primary btn-block" data-nav="settings">
+          Save Settings
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Toast notification container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

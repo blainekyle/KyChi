@@ -1,0 +1,78 @@
+name: Release Installer & Packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 0.1.0)'
+        required: true
+        default: '0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  package-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Ensure Inno Setup 6 is installed
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Determine version string
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $v = "${{ inputs.version }}".TrimStart('v')
+          } else {
+            $v = "${{ github.ref_name }}".TrimStart('v')
+          }
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Packaging KyChi v$v"
+
+      - name: Build, Test & Package Installers
+        shell: pwsh
+        run: ./scripts/package-release.ps1 -Version "${{ steps.ver.outputs.version }}"
+
+      - name: Upload Build Artifacts to Workflow Run
+        uses: actions/upload-artifact@v4
+        with:
+          name: KyChi-v${{ steps.ver.outputs.version }}-win-x64
+          path: dist/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "KyChi v${{ steps.ver.outputs.version }}"
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          body: |
+            ### Downloads for Windows 10 / 11 (64-bit)
+            - **`KyChi-Setup-v${{ steps.ver.outputs.version }}-win-x64.exe`** *(Recommended)* — Standard Windows installer with Start Menu & Desktop shortcuts. Works out of the box (no separate `.NET` install or admin rights required).
+            - **`KyChi-Portable-v${{ steps.ver.outputs.version }}-win-x64.zip`** — Self-contained portable zip; extract anywhere and run `KyChi.exe`.
+            - **`KyChi-Lite-net8-v${{ steps.ver.outputs.version }}-win-x64.zip`** — Lightweight (~7 MB) archive for PCs that already have the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
+            - **`SHA256SUMS.txt`** — Checksums for all release files.
+
+            > **Note:** KyChi wraps your official upstream [`chiaki-ng`](https://github.com/chiaki-ng/chiaki-ng/releases) installation and never bundles third-party Remote Play binaries. If `chiaki-ng` isn't installed yet, KyChi will walk you through installing it on first launch.
+          files: |
+            dist/KyChi-Setup-v${{ steps.ver.outputs.version }}-win-x64.exe
+            dist/KyChi-Portable-v${{ steps.ver.outputs.version }}-win-x64.zip
+            dist/KyChi-Lite-net8-v${{ steps.ver.outputs.version }}-win-x64.zip
+            dist/SHA256SUMS.txt
