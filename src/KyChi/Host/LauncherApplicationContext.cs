@@ -33,7 +33,7 @@ public sealed class LauncherApplicationContext : ApplicationContext
     private WebViewForm? _mainForm;
     private LaunchedChiakiSession? _activeSession;
     private CancellationTokenSource? _activeSessionCts;
-    private Task? _activeAutopilotTask;
+    private Task? _activeAutolaunchTask;
     private DateTimeOffset _lastStreamEndedAtUtc = DateTimeOffset.MinValue;
     private string? _lastCompletedStreamBanner;
     private bool _isShuttingDown;
@@ -357,7 +357,7 @@ public sealed class LauncherApplicationContext : ApplicationContext
 
         return new
         {
-            appVersion = typeof(LauncherApplicationContext).Assembly.GetName().Version?.ToString(3) ?? "0.1.0",
+            appVersion = typeof(LauncherApplicationContext).Assembly.GetName().Version?.ToString(3) ?? "0.1.1",
             configFilePath = _configManager.ConfigFilePath,
             config = new
             {
@@ -655,13 +655,13 @@ public sealed class LauncherApplicationContext : ApplicationContext
             }
         }
 
-        var prevAutopilot = _activeAutopilotTask;
-        _activeAutopilotTask = null;
-        if (prevAutopilot is not null)
+        var prevAutolaunch = _activeAutolaunchTask;
+        _activeAutolaunchTask = null;
+        if (prevAutolaunch is not null)
         {
             try
             {
-                await Task.WhenAny(prevAutopilot, Task.Delay(450));
+                await Task.WhenAny(prevAutolaunch, Task.Delay(450));
             }
             catch
             {
@@ -724,7 +724,7 @@ public sealed class LauncherApplicationContext : ApplicationContext
         // Layer 1 Multi-Monitor Targeting: Pre-seed HKCU\Software\Chiaki\<profile>\settings\geometry
         _monitorService.PreSeedChiakiProfileMonitorGeometry(profile.ChiakiProfileName, targetScreen);
 
-        var useOcrAutopilot = !string.IsNullOrWhiteSpace(targetGameName) && config.Preferences.EnableOcrGameAutoLaunch;
+        var useOcrAutolaunch = !string.IsNullOrWhiteSpace(targetGameName) && config.Preferences.EnableOcrGameAutoLaunch;
 
         var preExistingLogs = _sessionWatcher.SnapshotExistingSessionLogs();
         var preExistingPids = ChiakiSessionWatcher.SnapshotExistingChiakiPids();
@@ -753,9 +753,9 @@ public sealed class LauncherApplicationContext : ApplicationContext
             sessionCts.Token);
 
         // Closed-loop WinRT OCR PS5 game navigation when launching a specific game card
-        if (useOcrAutopilot)
+        if (useOcrAutolaunch)
         {
-            _activeAutopilotTask = _ocrGameLauncher.NavigateAndLaunchGameAsync(
+            _activeAutolaunchTask = _ocrGameLauncher.NavigateAndLaunchGameAsync(
                 chiakiProcess: session.Process,
                 chiakiProfileName: profile.ChiakiProfileName,
                 targetGameName: targetGameName!,
@@ -824,8 +824,8 @@ public sealed class LauncherApplicationContext : ApplicationContext
             }
         }
 
-        // 3. Hand foreground focus directly to chiakiHwnd on the STA UI thread, then destroy WebView2 so
-        //    all msedgewebview2.exe child processes exit immediately (0% GPU / 0 MB WebView RAM while gaming).
+        // 3. Hand foreground focus directly to chiakiHwnd on the STA UI thread, then tear down WebView2 so
+        //    all owned msedgewebview2.exe graphical child processes exit while gaming.
         _uiSyncContext.Post(_ =>
         {
             if (_isShuttingDown)

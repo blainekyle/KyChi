@@ -4,7 +4,7 @@ import { SpatialNavigator } from "./navigation.js";
 const ROW_PITCH_PX = 258; // 242px card height + 16px grid row gap
 
 const state = {
-  appVersion: "0.1.0",
+  appVersion: "0.1.1",
   configFilePath: "%APPDATA%\\KyChi\\config.json",
   config: {
     chiakiExecutablePath: null,
@@ -42,11 +42,17 @@ const state = {
   wingetInstalling: false,
   psnBusy: false,
   launchingStream: false,
+  windowMaximized: false,
+  programmaticRowScrollUntil: 0,
   initialOnboardingShown: false
 };
 
 // DOM References
 const els = {
+  appTitlebar: document.getElementById("appTitlebar"),
+  winMinBtn: document.getElementById("winMinBtn"),
+  winMaxBtn: document.getElementById("winMaxBtn"),
+  winCloseBtn: document.getElementById("winCloseBtn"),
   appVersionBadge: document.getElementById("appVersionBadge"),
   psnStatusBtn: document.getElementById("psnStatusBtn"),
   psnStatusText: document.getElementById("psnStatusText"),
@@ -213,6 +219,79 @@ const navigatorController = new SpatialNavigator({
     } else {
       els.gamepadPill.classList.add("hidden");
     }
+  },
+  isElementEligible: (el, scope) => {
+    if (scope !== "main") return true;
+    const gameCard = el.closest(".game-card");
+    if (gameCard && state.libraryExpanded) {
+      // Only expose the currently visible virtualized row to outer 2D spatial checks
+      // so off-scrollport rows never overlap console cards or topbar coordinates!
+      return Number(gameCard.dataset.rowIndex || 0) === state.activeGameRow;
+    }
+    return true;
+  },
+  tryCustomMove: (currentEl, direction) => {
+    if (navigatorController.getActiveScope() !== "main") return false;
+    const card = currentEl.closest(".game-card");
+    if (!card) return false;
+
+    const cards = Array.from(els.gamesGrid.querySelectorAll(".game-card"));
+    if (cards.length === 0) return false;
+
+    const idx = Number(card.dataset.gameIndex ?? cards.indexOf(card));
+    if (idx < 0) return false;
+
+    const cols = Math.max(1, state.colsPerRow);
+    const rowIdx = Math.floor(idx / cols);
+    const colIdx = idx % cols;
+    const isRemoveBtn = currentEl.dataset.action === "remove-manual";
+    const removeBtnInCard = card.querySelector('[data-action="remove-manual"]');
+    const launchBtnInCard = card.querySelector('[data-action="launch-game"]');
+
+    if (direction === "right") {
+      if (!isRemoveBtn && removeBtnInCard) {
+        removeBtnInCard.focus({ preventScroll: true });
+        return true;
+      }
+      const nextIdx = idx + 1;
+      if (nextIdx < cards.length && Math.floor(nextIdx / cols) === rowIdx) {
+        focusGameCardByIndex(nextIdx);
+      }
+      return true;
+    }
+
+    if (direction === "left") {
+      if (isRemoveBtn && launchBtnInCard) {
+        launchBtnInCard.focus({ preventScroll: true });
+        return true;
+      }
+      if (colIdx > 0) {
+        focusGameCardByIndex(idx - 1);
+      }
+      return true;
+    }
+
+    if (direction === "down") {
+      if (state.libraryExpanded && rowIdx + 1 < state.totalGameRows) {
+        const targetIdx = Math.min((rowIdx + 1) * cols + colIdx, cards.length - 1);
+        focusGameCardByIndex(targetIdx);
+        return true;
+      }
+      // At the bottom visible row: allow SpatialNavigator to step down to Prev/Next Row buttons if visible
+      return false;
+    }
+
+    if (direction === "up") {
+      if (state.libraryExpanded && rowIdx > 0) {
+        const targetIdx = (rowIdx - 1) * cols + colIdx;
+        focusGameCardByIndex(targetIdx);
+        return true;
+      }
+      // At Row 0: allow SpatialNavigator to step cleanly back up to Games Toolbar / Console Cards
+      return false;
+    }
+
+    return false;
   }
 });
 
@@ -580,6 +659,7 @@ function renderGamesSection() {
     const rowIdx = Math.floor(idx / state.colsPerRow);
     const card = document.createElement("article");
     card.className = "game-card";
+    card.dataset.gameIndex = String(idx);
     card.dataset.rowIndex = String(rowIdx);
     card.dataset.artUrl = game.artUrl || "";
     card.dataset.gameName = game.name || "";
@@ -592,7 +672,7 @@ function renderGamesSection() {
 
     const metaText = game.lastPlayedAt
       ? formatRelativeTime(game.lastPlayedAt)
-      : "Ready for Autopilot OCR";
+      : "Ready for Autolaunch";
 
     card.innerHTML = `
       <div class="game-art" title="Launch ${escapeHtml(game.name)} on ${escapeHtml(targetProfile.nickname)}">
@@ -616,7 +696,7 @@ function renderGamesSection() {
 
     card.addEventListener("focusin", () => {
       if (state.libraryExpanded && state.activeGameRow !== rowIdx) {
-        scrollToGameRow(rowIdx, false);
+        scrollToGameRow(rowIdx, true);
       }
     });
 
@@ -688,11 +768,21 @@ function syncVirtualizedRowAssets(activeRow) {
   }
 
   if (state.libraryExpanded && state.totalGameRows > 1) {
+    const prevWasFocused = document.activeElement === els.prevGameRowBtn;
+    const nextWasFocused = document.activeElement === els.nextGameRowBtn;
+
     els.libraryRowCounter.textContent = `Row ${state.activeGameRow + 1} of ${state.totalGameRows}`;
     els.prevGameRowBtn.disabled = state.activeGameRow <= 0;
     els.nextGameRowBtn.disabled = state.activeGameRow >= state.totalGameRows - 1;
     els.gamesRowStatusBadge.textContent = `${loadedRowsSet.size}/${state.totalGameRows} rows in RAM`;
     els.gamesRowStatusBadge.classList.remove("hidden");
+
+    // Never drop keyboard/gamepad focus to document.body when reaching the first or last row button!
+    if (prevWasFocused && els.prevGameRowBtn.disabled && !els.nextGameRowBtn.disabled) {
+      els.nextGameRowBtn.focus({ preventScroll: true });
+    } else if (nextWasFocused && els.nextGameRowBtn.disabled && !els.prevGameRowBtn.disabled) {
+      els.prevGameRowBtn.focus({ preventScroll: true });
+    }
   } else {
     els.gamesRowStatusBadge.classList.add("hidden");
   }
@@ -706,22 +796,51 @@ function unloadAllGridImageBitmaps() {
   }
 }
 
+function focusGameCardByIndex(targetIdx) {
+  const cards = els.gamesGrid.querySelectorAll(".game-card");
+  if (targetIdx < 0 || targetIdx >= cards.length) return;
+
+  const targetCard = cards[targetIdx];
+  const targetRow = Number(targetCard.dataset.rowIndex || 0);
+  if (state.libraryExpanded) {
+    scrollToGameRow(targetRow, true);
+  }
+
+  const launchBtn = targetCard.querySelector('[data-action="launch-game"]');
+  if (launchBtn) {
+    launchBtn.focus({ preventScroll: true });
+    targetCard.scrollIntoView({ block: "nearest", behavior: "auto" });
+  }
+}
+
 function scrollToGameRow(targetRow, moveScrollContainer = true) {
   const clamped = Math.max(0, Math.min(targetRow, state.totalGameRows - 1));
   syncVirtualizedRowAssets(clamped);
   if (moveScrollContainer && state.libraryExpanded) {
-    els.gamesViewport.scrollTo({
-      top: clamped * ROW_PITCH_PX,
-      behavior: "smooth"
-    });
+    state.programmaticRowScrollUntil = performance.now() + 220;
+    els.gamesViewport.scrollTop = clamped * ROW_PITCH_PX;
   }
 }
 
 function toggleLibraryExpanded(forceState = null) {
+  const wasInGamesSection = Boolean(document.activeElement?.closest("#gamesSection"));
+  const expandBtnHadFocus = document.activeElement === els.expandLibraryBtn;
+
   state.libraryExpanded = typeof forceState === "boolean" ? forceState : !state.libraryExpanded;
   state.activeGameRow = 0;
   els.gamesViewport.scrollTop = 0;
   renderGamesSection();
+
+  if (expandBtnHadFocus && !els.expandLibraryBtn.classList.contains("hidden")) {
+    els.expandLibraryBtn.focus({ preventScroll: true });
+  } else if (wasInGamesSection) {
+    const firstGameBtn = els.gamesGrid.querySelector('[data-action="launch-game"]');
+    if (firstGameBtn) {
+      firstGameBtn.focus({ preventScroll: true });
+    } else if (!els.expandLibraryBtn.classList.contains("hidden")) {
+      els.expandLibraryBtn.focus({ preventScroll: true });
+    }
+  }
 }
 
 function renderSettingsFields() {
@@ -970,7 +1089,108 @@ function closeSettingsDrawer() {
   els.settingsBackdrop.classList.add("hidden");
 }
 
+function applyMaximizedWindowUi(isMaximized) {
+  state.windowMaximized = Boolean(isMaximized);
+  if (!els.winMaxBtn) return;
+  const maxIcon = els.winMaxBtn.querySelector(".icon-maximize");
+  const restoreIcon = els.winMaxBtn.querySelector(".icon-restore");
+  maxIcon?.classList.toggle("hidden", state.windowMaximized);
+  restoreIcon?.classList.toggle("hidden", !state.windowMaximized);
+  els.winMaxBtn.title = state.windowMaximized ? "Restore" : "Maximize";
+  els.winMaxBtn.setAttribute("aria-label", state.windowMaximized ? "Restore" : "Maximize");
+}
+
+function computeEdgeResizeHitTest(clientX, clientY, targetEl = null) {
+  if (state.windowMaximized) return 0;
+  if (targetEl && typeof targetEl.closest === "function" && targetEl.closest(".window-controls")) {
+    return 0;
+  }
+  const edge = 7;
+  const corner = 12;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  if (clientY <= corner && clientX <= corner) return 13;            // HTTOPLEFT
+  if (clientY <= corner && clientX >= w - corner) return 14;        // HTTOPRIGHT
+  if (clientY >= h - corner && clientX <= corner) return 16;        // HTBOTTOMLEFT
+  if (clientY >= h - corner && clientX >= w - corner) return 17;    // HTBOTTOMRIGHT
+
+  if (clientX <= edge) return 10;                                   // HTLEFT
+  if (clientX >= w - edge) return 11;                               // HTRIGHT
+  if (clientY <= 6) return 12;                                      // HTTOP
+  if (clientY >= h - edge) return 15;                               // HTBOTTOM
+  return 0;
+}
+
+function bindWindowChromeEvents() {
+  els.winMinBtn?.addEventListener("click", () => {
+    invokeHost("windowMinimize").catch(() => {});
+  });
+
+  els.winMaxBtn?.addEventListener("click", async () => {
+    try {
+      const res = await invokeHost("windowToggleMaximize");
+      applyMaximizedWindowUi(res?.isMaximized);
+    } catch {
+      // Ignore transient host teardown.
+    }
+  });
+
+  els.winCloseBtn?.addEventListener("click", () => {
+    invokeHost("windowClose").catch(() => {});
+  });
+
+  // Dragging empty titlebar chrome moves the native OS window (supporting Aero Snap!)
+  els.appTitlebar?.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    if (computeEdgeResizeHitTest(e.clientX, e.clientY, e.target) !== 0) return;
+    if (e.target.closest("button, select, input, a, .status-pill, .window-controls")) return;
+    if (e.detail === 2) {
+      invokeHost("windowToggleMaximize")
+        .then((res) => applyMaximizedWindowUi(res?.isMaximized))
+        .catch(() => {});
+      return;
+    }
+    invokeHost("windowDrag").catch(() => {});
+  });
+
+  // 8-edge/corner resize zones when window is in normal state
+  window.addEventListener("mousemove", (e) => {
+    const ht = computeEdgeResizeHitTest(e.clientX, e.clientY, e.target);
+    const cursorMap = {
+      10: "ew-resize",
+      11: "ew-resize",
+      12: "ns-resize",
+      15: "ns-resize",
+      13: "nwse-resize",
+      17: "nwse-resize",
+      14: "nesw-resize",
+      16: "nesw-resize"
+    };
+    document.body.style.cursor = cursorMap[ht] || "";
+  });
+
+  window.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    const ht = computeEdgeResizeHitTest(e.clientX, e.clientY, e.target);
+    if (ht !== 0) {
+      e.preventDefault();
+      invokeHost("windowResize", { hitTest: ht }).catch(() => {});
+    }
+  }, true);
+
+  onHostEvent("windowStateChanged", (payload) => {
+    applyMaximizedWindowUi(payload?.isMaximized);
+  });
+
+  invokeHost("windowGetState")
+    .then((res) => applyMaximizedWindowUi(res?.isMaximized))
+    .catch(() => {});
+}
+
 function bindUiEvents() {
+  bindWindowChromeEvents();
+
   els.psnStatusBtn.addEventListener("click", openPsnModal);
   els.syncPsnShelfBtn.addEventListener("click", openPsnModal);
   els.connectPsnCalloutBtn.addEventListener("click", openPsnModal);
@@ -1001,6 +1221,7 @@ function bindUiEvents() {
   let scrollTicking = false;
   els.gamesViewport.addEventListener("scroll", () => {
     if (!state.libraryExpanded || scrollTicking) return;
+    if (performance.now() < state.programmaticRowScrollUntil) return;
     scrollTicking = true;
     requestAnimationFrame(() => {
       scrollTicking = false;
@@ -1045,7 +1266,7 @@ function bindUiEvents() {
       els.manualGameNameInput.value = "";
       els.manualGameForm.classList.add("hidden");
       applyHostState(fresh);
-      showToast(`Pinned "${title}" for quick OCR launch.`);
+      showToast(`Pinned "${title}" for quick autolaunch.`);
     } catch (err) {
       showToast(err.message, true);
     }

@@ -4,10 +4,12 @@
  */
 
 export class SpatialNavigator {
-  constructor({ getActiveScope, onActionShortcut, onGamepadStatusChange }) {
+  constructor({ getActiveScope, onActionShortcut, onGamepadStatusChange, tryCustomMove, isElementEligible }) {
     this.getActiveScope = getActiveScope;
     this.onActionShortcut = onActionShortcut;
     this.onGamepadStatusChange = onGamepadStatusChange;
+    this.tryCustomMove = tryCustomMove;
+    this.isElementEligible = isElementEligible;
 
     this.rafId = null;
     this.lastMoveTime = 0;
@@ -37,7 +39,6 @@ export class SpatialNavigator {
   focusFirstInScope() {
     const candidates = this._getFocusableElements();
     if (candidates.length > 0) {
-      // Prefer primary play button on first card when in main scope
       const playBtn = candidates.find((el) => el.classList.contains("btn-play"));
       (playBtn || candidates[0]).focus();
     }
@@ -60,18 +61,30 @@ export class SpatialNavigator {
 
     const selector = 'button:not(:disabled), input:not([type="hidden"]):not(:disabled), select:not(:disabled), [tabindex="0"]';
     return Array.from(root.querySelectorAll(selector)).filter((el) => {
+      if (el.dataset.noSpatial === "true") return false;
       if (el.closest(".hidden")) return false;
+      if (typeof this.isElementEligible === "function" && !this.isElementEligible(el, scope)) {
+        return false;
+      }
       const rect = el.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0;
     });
   }
 
   _moveFocus(direction) {
+    const current = document.activeElement;
+
+    // Allow deterministic grid/row handlers (e.g. row-virtualized Expanded Library) to step cleanly first
+    if (current && current !== document.body && typeof this.tryCustomMove === "function") {
+      if (this.tryCustomMove(current, direction)) {
+        return;
+      }
+    }
+
     const elements = this._getFocusableElements();
     if (elements.length === 0) return;
 
-    const current = document.activeElement;
-    if (!current || !elements.includes(current)) {
+    if (!current || current === document.body || !elements.includes(current)) {
       this.focusFirstInScope();
       return;
     }
@@ -124,7 +137,7 @@ export class SpatialNavigator {
 
     if (bestCandidate) {
       bestCandidate.focus();
-      bestCandidate.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      bestCandidate.scrollIntoView({ block: "nearest", behavior: "auto" });
     }
   }
 
@@ -203,7 +216,6 @@ export class SpatialNavigator {
         if (!pad || !pad.connected) continue;
         this._updatePadPresence(pad);
 
-        // Directional D-Pad (12..15) or Left Stick (axes 0, 1)
         const deadzone = 0.55;
         const axisX = pad.axes[0] || 0;
         const axisY = pad.axes[1] || 0;
@@ -219,29 +231,23 @@ export class SpatialNavigator {
           this._moveFocus(dir);
         }
 
-        // Edge-triggered face & menu buttons
         const prev = this.prevButtons.get(pad.index) || [];
         const justPressed = (idx) => Boolean(pad.buttons[idx]?.pressed && !prev[idx]);
 
         if (justPressed(0)) {
-          // Cross / A -> Click active element
           const active = document.activeElement;
-          if (active && typeof active.click === "function") {
+          if (active && active !== document.body && typeof active.click === "function") {
             active.click();
           } else {
             this.focusFirstInScope();
           }
         } else if (justPressed(1)) {
-          // Circle / B -> Back / Close modal
           this.onActionShortcut("back");
         } else if (justPressed(2) && this.getActiveScope() === "main") {
-          // Square / X -> Add Console
           this.onActionShortcut("newProfile");
         } else if (justPressed(3) && this.getActiveScope() === "main") {
-          // Triangle / Y -> Edit focused console card
           this.onActionShortcut("editFocusedCard");
         } else if (justPressed(9)) {
-          // Options / Start -> Toggle Settings
           this.onActionShortcut("toggleSettings");
         }
 

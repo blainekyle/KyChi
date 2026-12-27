@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KyChi — PlayStation Remote Play Launcher</title>
-  <link rel="icon" type="image/svg+xml" href="assets/kychi.svg" />
+  <link rel="icon" type="image/svg+xml" href="assets/kychi.color.svg" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body data-ambient="cobalt">
@@ -17,58 +17,97 @@
 
   <!-- App Shell -->
   <div class="app-shell">
-    <!-- Top Navigation Bar -->
-    <header class="topbar">
+    <!-- Custom App-Chrome Titlebar + Top Navigation Bar -->
+    <header id="appTitlebar" class="topbar">
       <div class="brand-group">
         <div class="brand-logo" aria-hidden="true">
-          <img class="brand-logo-img" src="assets/kychi.svg" alt="" />
+          <svg class="brand-logo-svg" viewBox="-14 -14 902 902" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="kychiTopGradA" x1="5" y1="437" x2="861.78" y2="437" gradientUnits="userSpaceOnUse">
+                <stop offset=".27" stop-color="#a15518" />
+                <stop offset=".58" stop-color="#165d8e" />
+              </linearGradient>
+              <linearGradient id="kychiTopGradB" x1="149" y1="797" x2="869" y2="797" gradientUnits="userSpaceOnUse">
+                <stop offset=".42" stop-color="#165d8e" />
+                <stop offset=".73" stop-color="#0c8040" />
+              </linearGradient>
+            </defs>
+            <path fill="#f1f2f2" d="M859,725H209c-33.14,0-60,26.86-60,60v74c0,5.52,4.48,10,10,10h650c33.14,0,60-26.86,60-60v-74c0-5.52-4.48-10-10-10Z" />
+            <path fill="url(#kychiTopGradA)" stroke="#f1f2f2" stroke-linejoin="round" stroke-width="24" paint-order="stroke fill" d="M365,80.4L294.56,11.96c-3.96-3.84-10.28-3.76-14.13.19l-76.13,78.36-84.05,86.2c-1.57,1.61-4.16,1.61-5.73,0l-.1-.11c-.91-.93-1.42-2.19-1.42-3.49V15c0-5.52-4.48-10-10-10H15c-5.52,0-10,4.48-10,10v844c0,5.52,4.48,10,10,10h88c5.52,0,10-4.48,10-10V340.89c0-1.3.51-2.56,1.42-3.49l.1-.11c1.57-1.61,4.16-1.61,5.73,0l160.44,164.55c3.86,3.95,10.19,4.03,14.14.18l63.01-61.43c3.95-3.86,4.03-10.19.18-14.14l-158.41-162.46c-3.79-3.88-3.79-10.08,0-13.96l82.87-85c3.86-3.95,10.19-4.03,14.14-.18l17.27,16.84,208.82,203.61c3.35,3.27,3.99,8.43,1.53,12.41l-33.25,57.3c-15,27-21,36-36,63-18,27-33.82,50.27-72,63-27,9-54,9-81,0-32.21-16.11-50.01-39.42-53.4-63.49-.69-4.9-4.94-8.51-9.88-8.51h-88.27c-5.84,0-10.47,4.98-9.97,10.8,4.37,51.4,39.1,108.57,89.53,142.2,89.16,59.44,189.99,20.56,216,9,81-36,117-126,135-153L860.45,28.96c3.81-6.67-1-14.96-8.68-14.96h-85.19c-3.47,0-6.69,1.8-8.51,4.75l-164.94,267.32c-3.36,5.45-10.91,6.38-15.5,1.9l-212.63-207.58Z" />
+            <path fill="url(#kychiTopGradB)" stroke="#f1f2f2" stroke-linejoin="round" stroke-width="24" paint-order="stroke fill" d="M859,725H209c-33.14,0-60,26.86-60,60v74c0,5.52,4.48,10,10,10h650c33.14,0,60-26.86,60-60v-74c0-5.52-4.48-10-10-10ZM245.58,840.76c-41.13,0-60.58-18.57-60.58-42.1s20.06-43,61.92-43c16.54,0,28.99,2.96,37.83,7.57,9.41,4.9,5.79,19.19-4.82,19.19h-1.14c-3.07,0-5.88-1.51-7.77-3.93-3.77-4.82-11.04-8.81-25-8.81-23.13,0-32.06,13.27-32.06,28.33,0,13.99,7.75,28.72,32.82,28.72,13.88,0,20.56-4.5,24.04-8.78,1.97-2.42,4.87-3.87,7.99-3.87h0c10.81,0,14.16,14.54,4.49,19.36-9.23,4.6-21.76,7.31-37.73,7.31ZM587.92,839.59h-7.65c-5.63,0-10.2-4.57-10.2-10.2v-15.4c0-5.63-4.57-10.2-10.2-10.2h-31.79c-5.63,0-10.2,4.57-10.2,10.2v15.4c0,5.63-4.57,10.2-10.2,10.2h-7.65c-5.63,0-10.2-4.57-10.2-10.2v-62.33c0-5.63,4.57-10.2,10.2-10.2h7.65c5.63,0,10.2,4.57,10.2,10.2v11.87c0,5.63,4.57,10.2,10.2,10.2h31.79c5.63,0,10.2-4.57,10.2-10.2v-11.87c0-5.63,4.57-10.2,10.2-10.2h7.65c5.63,0,10.2,4.57,10.2,10.2v62.33c0,5.63-4.57,10.2-10.2,10.2ZM813.8,839.59h-7.65c-5.63,0-10.2-4.57-10.2-10.2v-62.33c0-5.63,4.57-10.2,10.2-10.2h7.65c5.63,0,10.2,4.57,10.2,10.2v62.33c0,5.63-4.57,10.2-10.2,10.2Z" />
+          </svg>
         </div>
         <div>
           <div class="brand-title-row">
             <h1 class="brand-title">KyChi</h1>
-            <span id="appVersionBadge" class="version-chip">v0.1.0</span>
+            <span id="appVersionBadge" class="version-chip">v0.1.1</span>
           </div>
-          <p class="brand-subtitle">Lightweight Frontend for chiaki-ng</p>
+          <p class="brand-subtitle">Frontend for chiaki-ng</p>
         </div>
       </div>
 
-      <div class="topbar-actions">
-        <!-- Gamepad Connected Indicator -->
-        <div id="gamepadPill" class="status-pill gamepad-pill hidden" title="Controller navigation active">
-          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="6" width="20" height="12" rx="5" />
-            <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01" stroke-linecap="round" />
-          </svg>
-          <span id="gamepadLabel">Controller Ready</span>
+      <div class="topbar-right">
+        <div class="topbar-actions">
+          <!-- Gamepad Connected Indicator -->
+          <div id="gamepadPill" class="status-pill gamepad-pill hidden" title="Controller navigation active">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="6" width="20" height="12" rx="5" />
+              <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01" stroke-linecap="round" />
+            </svg>
+            <span id="gamepadLabel">Controller Ready</span>
+          </div>
+
+          <!-- PSN Sync Status Pill -->
+          <button id="psnStatusBtn" type="button" class="status-pill" data-nav="topbar" title="Connect or sync PlayStation Network recent games">
+            <span class="status-dot"></span>
+            <span id="psnStatusText">Connect PSN</span>
+          </button>
+
+          <!-- chiaki-ng Detection Status Pill -->
+          <button id="chiakiStatusBtn" type="button" class="status-pill status-checking" data-nav="topbar" title="Inspect chiaki-ng detection status">
+            <span class="status-dot"></span>
+            <span id="chiakiStatusText">Checking chiaki-ng...</span>
+          </button>
+
+          <!-- Add Console Button -->
+          <button id="addProfileBtn" type="button" class="btn btn-primary" data-nav="topbar">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+            </svg>
+            <span>Add Console</span>
+          </button>
+
+          <!-- Settings Drawer Toggle -->
+          <button id="openSettingsBtn" type="button" class="btn btn-ghost icon-btn" data-nav="topbar" aria-label="Settings" title="Settings (S)">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
         </div>
 
-        <!-- PSN Sync Status Pill -->
-        <button id="psnStatusBtn" type="button" class="status-pill" data-nav="topbar" title="Connect or sync PlayStation Network recent games">
-          <span class="status-dot"></span>
-          <span id="psnStatusText">Connect PSN</span>
-        </button>
-
-        <!-- chiaki-ng Detection Status Pill -->
-        <button id="chiakiStatusBtn" type="button" class="status-pill status-checking" data-nav="topbar" title="Inspect chiaki-ng detection status">
-          <span class="status-dot"></span>
-          <span id="chiakiStatusText">Checking chiaki-ng...</span>
-        </button>
-
-        <!-- Add Console Button -->
-        <button id="addProfileBtn" type="button" class="btn btn-primary" data-nav="topbar">
-          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M12 5v14M5 12h14" stroke-linecap="round" />
-          </svg>
-          <span>Add Console</span>
-        </button>
-
-        <!-- Settings Drawer Toggle -->
-        <button id="openSettingsBtn" type="button" class="btn btn-ghost icon-btn" data-nav="topbar" aria-label="Settings" title="Settings (S)">
-          <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-        </button>
+        <!-- Custom Windows Caption Controls (Full Row Height, Flush Top-Right Corner) -->
+        <div class="window-controls" role="group" aria-label="Window controls">
+          <button id="winMinBtn" type="button" class="win-ctrl-btn" data-no-spatial="true" tabindex="-1" aria-label="Minimize" title="Minimize">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M3 8h10" />
+            </svg>
+          </button>
+          <button id="winMaxBtn" type="button" class="win-ctrl-btn" data-no-spatial="true" tabindex="-1" aria-label="Maximize" title="Maximize">
+            <svg class="icon-maximize" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round">
+              <rect x="3" y="3" width="10" height="10" rx="0.8" />
+            </svg>
+            <svg class="icon-restore hidden" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+              <rect x="2.5" y="4.8" width="8.7" height="8.7" rx="0.7" />
+              <path d="M5.2 4.8V2.5h8.3v8.3h-2.3" />
+            </svg>
+          </button>
+          <button id="winCloseBtn" type="button" class="win-ctrl-btn win-ctrl-close" data-no-spatial="true" tabindex="-1" aria-label="Close" title="Close">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
+              <path d="M3.3 3.3l9.4 9.4M12.7 3.3l-9.4 9.4" />
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -99,23 +138,35 @@
       <div id="gridHeader" class="section-header hidden">
         <div>
           <h2 class="section-title">Your Consoles</h2>
-          <p class="section-subtitle">Select a console to launch Remote Play and put KyChi into zero-overhead listener mode.</p>
+          <p class="section-subtitle">Select a console to launch Remote Play.</p>
         </div>
       </div>
 
       <!-- Console Profile Card Grid -->
       <section id="profilesGrid" class="profiles-grid hidden" aria-label="Console launch profiles"></section>
 
-      <!-- Recent & Pinned Games Shelf (PSN Library + OCR Auto-Launch) -->
+      <!-- Recent & Pinned Games Shelf (PSN Library + OCR Autolaunch) -->
       <section id="gamesSection" class="games-section hidden" aria-label="Recent PlayStation games">
         <div class="section-header games-header">
           <div>
             <div class="games-title-row">
               <h2 class="section-title">Quick-Launch Games</h2>
-              <span class="ocr-badge" title="Uses Windows OCR on connect to navigate PS5 Switcher / Home / Library and launch the game (English PS5 UI)">PS5 Autopilot OCR</span>
+              <span class="ocr-badge">PS5 Autolaunch</span>
               <span id="gamesRowStatusBadge" class="version-chip hidden"></span>
             </div>
-            <p class="section-subtitle">Click a game to connect via <code>chiaki-ng</code> and let KyChi's autopilot launch it via Switcher, Home, or Library first-letter search.</p>
+            <p class="section-subtitle section-subtitle-inline">
+              <span>Click to autolaunch game once connected.</span>
+              <span class="info-tooltip-wrap" tabindex="0" data-no-spatial="true" aria-label="How PS5 game autolaunch works">
+                <svg class="info-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <circle cx="10" cy="10" r="7.5" />
+                  <path d="M10 9.2v4.6" stroke-linecap="round" />
+                  <circle cx="10" cy="6.3" r="0.9" fill="currentColor" stroke="none" />
+                </svg>
+                <span class="info-tooltip-popover" role="tooltip">
+                  Once connected via <code>chiaki-ng</code>, KyChi uses offline Windows OCR to check your PS5 <strong>Switcher</strong>, then the <strong>Home</strong> Games row, and finally <strong>Game Library</strong> first-letter search to start the game automatically (English PS5 UI).
+                </span>
+              </span>
+            </p>
           </div>
           <div class="games-toolbar">
             <div id="targetConsolePickerWrap" class="target-console-picker hidden">
@@ -151,7 +202,7 @@
         </div>
 
         <div id="gamesEmptyCallout" class="games-empty-callout hidden">
-          <p>Link PlayStation Network to pull your recent games &amp; official Sony cover art automatically, or pin any game title manually for one-click PS5 Switcher OCR launch.</p>
+          <p>Link PlayStation Network to pull your recent games &amp; official Sony cover art automatically, or pin any game title manually for one-click PS5 autolaunch.</p>
           <div class="games-empty-actions">
             <button id="connectPsnCalloutBtn" type="button" class="btn btn-primary btn-sm" data-nav="main">Connect PSN Account</button>
             <button id="manualPinCalloutBtn" type="button" class="btn btn-secondary btn-sm" data-nav="main">+ Pin Game Title Manually</button>
@@ -162,7 +213,7 @@
       <!-- Graceful Empty State -->
       <section id="emptyState" class="empty-state hidden" aria-label="Get started with KyChi">
         <div class="empty-hero-logo" aria-hidden="true">
-          <img src="assets/kychi.svg" alt="" />
+          <img src="assets/kychi.color.svg" alt="" />
         </div>
         <h2 class="empty-title">Connect Your First PlayStation Profile</h2>
         <p class="empty-lead">
@@ -182,8 +233,8 @@
           </div>
           <div class="step-card">
             <span class="step-num">3</span>
-            <h3>Zero-Overhead Play</h3>
-            <p>Hit <strong>Play</strong>: KyChi spawns <code>chiaki-ng</code>, completely destroys its WebView window to free GPU/RAM, and listens quietly until you finish.</p>
+            <h3>Launch &amp; Play</h3>
+            <p>Hit <strong>Play</strong>: KyChi starts <code>chiaki-ng</code>, closes its own UI window while you play, and listens quietly in the tray until you finish.</p>
           </div>
         </div>
 
@@ -498,7 +549,7 @@
         <section class="settings-group">
           <h3 class="settings-group-title">Stream Lifecycle</h3>
           <p class="settings-group-desc">
-            When a stream starts, KyChi destroys its WebView window completely so RAM and GPU overhead drop to zero.
+            When a stream starts, KyChi exits its WebView UI window and leaves a tiny (&lt;10MB) background listener until your session ends.
           </p>
 
           <div class="setting-row-block">
@@ -527,8 +578,8 @@
 
           <label class="toggle-row" for="prefOcrAutoLaunchToggle">
             <div>
-              <span class="toggle-title">PS5 Switcher OCR Game Auto-Launch</span>
-              <span class="toggle-sub">Navigates PS5 Switcher / Home via Windows OCR when clicking a game card (English PS5 UI)</span>
+              <span class="toggle-title">PS5 Game Autolaunch</span>
+              <span class="toggle-sub">Navigates PS5 Switcher / Home / Library via Windows OCR when clicking a game card (English PS5 UI)</span>
             </div>
             <input id="prefOcrAutoLaunchToggle" type="checkbox" checked data-nav="settings" />
           </label>

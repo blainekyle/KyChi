@@ -9,7 +9,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>KyChi</AssemblyName>
     <RootNamespace>KyChi</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Product>KyChi</Product>
     <Company>KyChi Contributors</Company>
     <Description>Lightweight Windows desktop frontend and launcher for chiaki-ng</Description>
@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\kychi.ico" LogicalName="KyChi.Assets.kychi.ico" />
+    <EmbeddedResource Include="Assets\kychi-mono.ico" LogicalName="KyChi.Assets.kychi-mono.ico" />
   </ItemGroup>
 
   <ItemGroup>

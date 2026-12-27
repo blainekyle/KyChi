@@ -21,9 +21,9 @@ public enum PsButtonAction
 
 /// <summary>
 /// User-mode low-level keyboard &amp; mouse click shield (WH_KEYBOARD_LL + WH_MOUSE_LL).
-/// Blocks accidental physical keyboard presses and mouse clicks while autopilot runs (passing
+/// Blocks accidental physical keyboard presses and mouse clicks while autolauncher runs (passing
 /// SendInput's LLKHF_INJECTED events straight through to chiaki-ng), allows physical Esc to
-/// immediately cancel autopilot, and includes a hard 18-second watchdog timer so hooks can NEVER get stuck.
+/// immediately cancel autolauncher, and includes a hard 18-second watchdog timer so hooks can NEVER get stuck.
 /// </summary>
 public sealed class UserInputShield : IDisposable
 {
@@ -114,11 +114,11 @@ public sealed class UserInputShield : IDisposable
                 {
                     EscapePressed = true;
                     ReleaseHooks();
-                    // Swallow this Esc press so cancelling autopilot doesn't also hit the PS button in chiaki-ng
+                    // Swallow this Esc press so cancelling autolauncher doesn't also hit the PS button in chiaki-ng
                     return (IntPtr)1;
                 }
 
-                // Never trap OS window-switching shortcuts (Alt+Tab or Windows key): abort autopilot & pass through
+                // Never trap OS window-switching shortcuts (Alt+Tab or Windows key): abort autolauncher & pass through
                 if (info.VkCode is VkLWin or VkRWin ||
                     (info.VkCode == VkTab && (info.Flags & LlkhfAltdown) != 0))
                 {
@@ -127,7 +127,7 @@ public sealed class UserInputShield : IDisposable
                     return CallNextHookEx(_kbdHook, nCode, wParam, lParam);
                 }
 
-                // Swallow stray physical keyboard presses while autopilot is driving
+                // Swallow stray physical keyboard presses while autolauncher is driving
                 return (IntPtr)1;
             }
         }
@@ -182,7 +182,7 @@ public sealed class UserInputShield : IDisposable
 /// <summary>
 /// Keeps chiaki-ng as the true active foreground window at all times (never disabling SDL controller
 /// input in chiaki-ng's Registry!), injects hardware-timestamped SendInput key events, and detects
-/// intentional XInput controller takeover so autopilot yields immediately if the user grabs the pad.
+/// intentional XInput controller takeover so autolauncher yields immediately if the user grabs the pad.
 /// </summary>
 public sealed class ChiakiInputInjector
 {
@@ -375,8 +375,8 @@ public sealed class ChiakiInputInjector
     }
 
     /// <summary>
-    /// Detects if the user intentionally initiated a new gamepad press/deflection while autopilot is driving
-    /// so autopilot can immediately yield without pressing PS/menu buttons over active gameplay.
+    /// Detects if the user intentionally initiated a new gamepad press/deflection while autolauncher is driving
+    /// so autolauncher can immediately yield without pressing PS/menu buttons over active gameplay.
     /// </summary>
     public bool HasUserGamepadTakeoverOccurred()
     {

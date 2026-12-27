@@ -19,7 +19,7 @@ public enum OcrLaunchResultStatus
 public sealed record OcrGameLaunchResult(OcrLaunchResultStatus Status, string Message);
 
 /// <summary>
-/// Closed-loop, step-verifying PS5 autopilot navigator with preprogrammed course corrections:
+/// Closed-loop, step-verifying PS5 autolauncher navigator with preprogrammed course corrections:
 /// - Tier 1: Control Center -> Switcher (verifies Control Center opened before Left/Right; confirms
 ///   Resume/Play flyout closed Switcher into gameplay so it never falls through after a successful launch).
 /// - Tier 2: Home Screen Games Carousel (verifies Top-Left "Games | Media" + Top-Right Clock; auto-recovers
@@ -30,7 +30,7 @@ public sealed record OcrGameLaunchResult(OcrLaunchResultStatus Status, string Me
 public sealed class Ps5OcrGameLauncher
 {
     private readonly string _chiakiLogDirectory;
-    private readonly string _autopilotTraceLogPath;
+    private readonly string _autolauncherTraceLogPath;
 
     public Ps5OcrGameLauncher(string? customChiakiLogDirectory = null)
     {
@@ -45,7 +45,7 @@ public sealed class Ps5OcrGameLauncher
         var kyChiAppData = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "KyChi");
-        _autopilotTraceLogPath = Path.Combine(kyChiAppData, "autopilot.log");
+        _autolauncherTraceLogPath = Path.Combine(kyChiAppData, "autolauncher.log");
     }
 
     public async Task<OcrGameLaunchResult> NavigateAndLaunchGameAsync(
@@ -58,12 +58,12 @@ public sealed class Ps5OcrGameLauncher
         CancellationToken ct = default)
     {
         var pid = SafeGetProcessId(chiakiProcess);
-        LogAutopilot($"=== Autopilot start: PID={pid}, Target=\"{targetGameName}\", PreLogs={preExistingLogs?.Count ?? 0} ===", resetIfLarge: true);
+        LogAutolaunch($"=== Autolaunch start: PID={pid}, Target=\"{targetGameName}\", PreLogs={preExistingLogs?.Count ?? 0} ===", resetIfLarge: true);
 
         var analyzer = new Ps5ScreenAnalyzer();
         if (!analyzer.IsAvailable)
         {
-            LogAutopilot("Abort: WinRT English OCR engine unavailable.");
+            LogAutolaunch("Abort: WinRT English OCR engine unavailable.");
             return new OcrGameLaunchResult(
                 OcrLaunchResultStatus.OcrUnavailable,
                 "Windows English OCR pack is not available on this PC.");
@@ -72,7 +72,7 @@ public sealed class Ps5OcrGameLauncher
         var injector = new ChiakiInputInjector(chiakiProfileName, uiSyncContext);
         if (!injector.IsKeyboardEnabledInChiaki(chiakiProfileName))
         {
-            LogAutopilot("Abort: keyboard_enabled=false in chiaki-ng settings.");
+            LogAutolaunch("Abort: keyboard_enabled=false in chiaki-ng settings.");
             return new OcrGameLaunchResult(
                 OcrLaunchResultStatus.OcrUnavailable,
                 "Keyboard controller input is disabled in chiaki-ng settings.");
@@ -174,11 +174,11 @@ public sealed class Ps5OcrGameLauncher
                 return true;
             }
 
-            // Only monitor XInput controller takeover AFTER video arrived and autopilot armed the shield,
-            // so holding/releasing 'A' from clicking Launch inside KyChi never aborts autopilot during connect!
+            // Only monitor XInput controller takeover AFTER video arrived and autolauncher armed the shield,
+            // so holding/releasing 'A' from clicking Launch inside KyChi never aborts autolauncher during connect!
             if (inputShield?.EscapePressed == true || (inputShieldArmed && injector.HasUserGamepadTakeoverOccurred()))
             {
-                LogAutopilot($"User takeover detected (Esc={inputShield?.EscapePressed == true}).");
+                LogAutolaunch($"User takeover detected (Esc={inputShield?.EscapePressed == true}).");
                 userTookOver = true;
                 ReleaseInputShield();
                 return true;
@@ -244,14 +244,14 @@ public sealed class Ps5OcrGameLauncher
             lastKnownHwnd = readyHwnd;
             if (readyHwnd == IntPtr.Zero)
             {
-                LogAutopilot("WaitForLiveStreamVideoAsync ended without video.");
+                LogAutolaunch("WaitForLiveStreamVideoAsync ended without video.");
                 return new OcrGameLaunchResult(
                     OcrLaunchResultStatus.StreamDidNotConnect,
                     "Stream ended or was aborted before video arrived.");
             }
 
             PostToUi(() => ChiakiInputInjector.EnsureChiakiHasFocus(readyHwnd));
-            LogAutopilot($"Live video confirmed: HWND=0x{readyHwnd:X}, Viewport={readyViewport}, FgPid={ChiakiInputInjector.GetCurrentForegroundProcessId()}");
+            LogAutolaunch($"Live video confirmed: HWND=0x{readyHwnd:X}, Viewport={readyViewport}, FgPid={ChiakiInputInjector.GetCurrentForegroundProcessId()}");
 
             ShowOverlay(
                 readyViewport,
@@ -276,7 +276,7 @@ public sealed class Ps5OcrGameLauncher
             PostToUi(() => ChiakiInputInjector.EnsureChiakiHasFocus(readyHwnd));
             injector.ResetGamepadBaseline();
             EngageInputShield();
-            LogAutopilot($"Shield armed & baseline reset: HWND=0x{readyHwnd:X}, FgPid={ChiakiInputInjector.GetCurrentForegroundProcessId()}");
+            LogAutolaunch($"Shield armed & baseline reset: HWND=0x{readyHwnd:X}, FgPid={ChiakiInputInjector.GetCurrentForegroundProcessId()}");
 
             // 2. Check for PS5 Passcode / Profile Picker blocker
             using (var initialFrame = Ps5ScreenAnalyzer.CaptureChiakiViewport(readyHwnd, out readyViewport))
@@ -305,7 +305,7 @@ public sealed class Ps5OcrGameLauncher
                 ShowOverlay,
                 () => IsAborted(out _),
                 targetGameName,
-                LogAutopilot,
+                LogAutolaunch,
                 ct).ConfigureAwait(false);
 
             if (IsAborted(out var abortRes))
@@ -315,7 +315,7 @@ public sealed class Ps5OcrGameLauncher
 
             if (switcherOpened)
             {
-                LogAutopilot("Tier 1: Switcher opened — scanning Switcher rows.");
+                LogAutolaunch("Tier 1: Switcher opened — scanning Switcher rows.");
                 var switcherOutcome = await TryLaunchFromOpenSwitcherVerifiedAsync(
                     chiakiProcess,
                     readyHwnd,
@@ -328,7 +328,7 @@ public sealed class Ps5OcrGameLauncher
 
                 if (switcherOutcome == SwitcherAttemptOutcome.LaunchedVerified)
                 {
-                    LogAutopilot("Tier 1 SUCCESS: Launched from Switcher.");
+                    LogAutolaunch("Tier 1 SUCCESS: Launched from Switcher.");
                     ReleaseInputShield();
                     Ps5ScreenAnalyzer.CaptureChiakiViewport(readyHwnd, out readyViewport)?.Dispose();
                     await FlashBorderAndFinishAsync(
@@ -350,7 +350,7 @@ public sealed class Ps5OcrGameLauncher
             }
 
             // 4. TIER 2: Jump to PS5 Home Screen (Games tab verified + course-corrected!) & walk Home tiles
-            LogAutopilot("Tier 2: Entering WalkHomeCarouselOrEnterLibraryAsync.");
+            LogAutolaunch("Tier 2: Entering WalkHomeCarouselOrEnterLibraryAsync.");
             var homeOutcome = await WalkHomeCarouselOrEnterLibraryAsync(
                 chiakiProcess,
                 readyHwnd,
@@ -359,7 +359,7 @@ public sealed class Ps5OcrGameLauncher
                 targetGameName,
                 ShowOverlay,
                 () => IsAborted(out _),
-                LogAutopilot,
+                LogAutolaunch,
                 ct).ConfigureAwait(false);
 
             if (IsAborted(out abortRes))
@@ -369,7 +369,7 @@ public sealed class Ps5OcrGameLauncher
 
             if (homeOutcome == HomeWalkOutcome.LaunchedTargetGame)
             {
-                LogAutopilot("Tier 2 SUCCESS: Launched from Home Screen.");
+                LogAutolaunch("Tier 2 SUCCESS: Launched from Home Screen.");
                 ReleaseInputShield();
                 Ps5ScreenAnalyzer.CaptureChiakiViewport(readyHwnd, out readyViewport)?.Dispose();
                 await FlashBorderAndFinishAsync(
@@ -387,7 +387,7 @@ public sealed class Ps5OcrGameLauncher
             // 5. TIER 3: Game Library -> Left Sidebar Search -> First Letter Only -> Shortlist Walk
             if (homeOutcome == HomeWalkOutcome.OpenedGameLibrary)
             {
-                LogAutopilot("Tier 3: Game Library opened — searching by first letter.");
+                LogAutolaunch("Tier 3: Game Library opened — searching by first letter.");
                 var launchedFromLib = await SearchLibraryByFirstLetterAndLaunchAsync(
                     chiakiProcess,
                     readyHwnd,
@@ -408,7 +408,7 @@ public sealed class Ps5OcrGameLauncher
 
                 if (launchedFromLib)
                 {
-                    LogAutopilot("Tier 3 SUCCESS: Launched from Game Library Search.");
+                    LogAutolaunch("Tier 3 SUCCESS: Launched from Game Library Search.");
                     await FlashBorderAndFinishAsync(
                         readyViewport,
                         OverlayBorderStyle.SuccessEmerald,
@@ -422,7 +422,7 @@ public sealed class Ps5OcrGameLauncher
                 }
             }
 
-            LogAutopilot($"Autopilot fallback: homeOutcome={homeOutcome}");
+            LogAutolaunch($"Autolaunch fallback: homeOutcome={homeOutcome}");
             ReleaseInputShield();
             Ps5ScreenAnalyzer.CaptureChiakiViewport(readyHwnd, out readyViewport)?.Dispose();
             var finalFallbackMsg = homeOutcome == HomeWalkOutcome.FailedToReachHome
@@ -442,12 +442,12 @@ public sealed class Ps5OcrGameLauncher
         }
         catch (OperationCanceledException)
         {
-            LogAutopilot("Autopilot cancelled by session CancellationToken.");
+            LogAutolaunch("Autolaunch cancelled by session CancellationToken.");
             return new OcrGameLaunchResult(OcrLaunchResultStatus.StreamDidNotConnect, "Session cancelled.");
         }
         catch (Exception ex)
         {
-            LogAutopilot($"Autopilot exception: {ex.GetType().Name}: {ex.Message}");
+            LogAutolaunch($"Autolaunch exception: {ex.GetType().Name}: {ex.Message}");
             return new OcrGameLaunchResult(OcrLaunchResultStatus.StreamDidNotConnect, ex.Message);
         }
         finally
@@ -1392,33 +1392,33 @@ public sealed class Ps5OcrGameLauncher
         }
     }
 
-    private void LogAutopilot(string message) => LogAutopilot(message, resetIfLarge: false);
+    private void LogAutolaunch(string message) => LogAutolaunch(message, resetIfLarge: false);
 
-    private void LogAutopilot(string message, bool resetIfLarge)
+    private void LogAutolaunch(string message, bool resetIfLarge)
     {
         try
         {
-            var dir = Path.GetDirectoryName(_autopilotTraceLogPath);
+            var dir = Path.GetDirectoryName(_autolauncherTraceLogPath);
             if (!string.IsNullOrEmpty(dir))
             {
                 Directory.CreateDirectory(dir);
             }
 
-            if (resetIfLarge && File.Exists(_autopilotTraceLogPath))
+            if (resetIfLarge && File.Exists(_autolauncherTraceLogPath))
             {
-                var info = new FileInfo(_autopilotTraceLogPath);
+                var info = new FileInfo(_autolauncherTraceLogPath);
                 if (info.Length > 131072)
                 {
-                    File.WriteAllText(_autopilotTraceLogPath, string.Empty);
+                    File.WriteAllText(_autolauncherTraceLogPath, string.Empty);
                 }
             }
 
             var line = $"[{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}{Environment.NewLine}";
-            File.AppendAllText(_autopilotTraceLogPath, line);
+            File.AppendAllText(_autolauncherTraceLogPath, line);
         }
         catch
         {
-            // Never fail autopilot due to trace log I/O.
+            // Never fail autolauncher due to trace log I/O.
         }
     }
 

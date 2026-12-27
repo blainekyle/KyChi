@@ -107,28 +107,36 @@ code, pre, kbd {
 }
 
 /* Top Bar */
+/* Custom App-Chrome Titlebar */
 .topbar {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  padding: 16px 28px;
+  min-height: 70px;
+  padding: 0 0 0 22px;
   border-bottom: 1px solid var(--border-subtle);
-  background: rgba(7, 10, 18, 0.72);
+  background: rgba(7, 10, 18, 0.84);
   backdrop-filter: blur(18px);
 }
 
 .brand-group {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 14px;
+  padding: 9px 0;
 }
 
-.brand-logo-img {
-  width: 40px;
-  height: 40px;
+.brand-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-logo-svg {
+  width: 50px;
+  height: 50px;
   display: block;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 14px rgba(59, 130, 246, 0.28));
+  flex-shrink: 0;
 }
 
 .brand-title-row {
@@ -139,7 +147,7 @@ code, pre, kbd {
 
 .brand-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.22rem;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -156,14 +164,81 @@ code, pre, kbd {
 
 .brand-subtitle {
   margin: 1px 0 0;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-secondary);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  padding: 10px 16px 10px 0;
+  margin-right: 4px;
+  position: relative;
+}
+
+.topbar-actions::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 16px;
+  bottom: 16px;
+  width: 1px;
+  background: var(--border-subtle);
+}
+
+/* Native-Style Top-Right Windowing Controls (Full Topbar Height & Flush to Top-Right Edge) */
+.window-controls {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+}
+
+.win-ctrl-btn {
+  width: 52px;
+  height: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.win-ctrl-btn svg {
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+}
+
+.win-ctrl-btn:hover {
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-primary);
+}
+
+.win-ctrl-btn:active {
+  background: rgba(148, 163, 184, 0.22);
+}
+
+.win-ctrl-close:hover {
+  background: #e81123;
+  color: #ffffff;
+}
+
+.win-ctrl-close:active {
+  background: #c50f1f;
+  color: #ffffff;
 }
 
 /* Status Pills */
@@ -453,6 +528,65 @@ code, pre, kbd {
   margin: 3px 0 0;
   font-size: 0.83rem;
   color: var(--text-secondary);
+}
+
+.section-subtitle-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Inline (i) Info Tooltip */
+.info-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  cursor: help;
+  border-radius: 50%;
+  transition: color 0.15s ease;
+}
+
+.info-tooltip-wrap:hover,
+.info-tooltip-wrap:focus-visible {
+  color: #93c5fd;
+}
+
+.info-icon {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.info-tooltip-popover {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 9px);
+  transform: translateX(-50%) translateY(4px);
+  width: 330px;
+  padding: 10px 13px;
+  border-radius: var(--radius-sm);
+  background: rgba(11, 16, 29, 0.97);
+  border: 1px solid var(--border-bright);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+  color: var(--text-primary);
+  font-size: 0.77rem;
+  font-weight: 400;
+  line-height: 1.46;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 65;
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+}
+
+.info-tooltip-wrap:hover .info-tooltip-popover,
+.info-tooltip-wrap:focus-visible .info-tooltip-popover {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
 }
 
 /* Console Card Grid */
@@ -903,11 +1037,10 @@ code, pre, kbd {
 }
 
 .games-viewport.expanded {
-  max-height: 262px; /* Shows 1 active row cleanly while keeping neighbor rows ready for instant scroll */
+  height: 258px;
+  max-height: 258px; /* Shows 1 active row cleanly while keeping neighbor rows ready for instant scroll */
   overflow-y: auto;
-  padding: 4px 6px 8px 2px;
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
+  padding: 6px 8px 8px 6px;
 }
 
 .games-viewport.expanded::-webkit-scrollbar {
@@ -926,7 +1059,6 @@ code, pre, kbd {
 }
 
 .game-card {
-  scroll-snap-align: start;
   display: flex;
   flex-direction: column;
   height: 242px;

@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "0.1.0",
+    [string]$Version = "0.1.1",
     [switch]$SkipTests
 )
 
@@ -11,6 +11,15 @@ try {
     $distDir = Join-Path $repoRoot "dist"
     $scPublishDir = Join-Path $repoRoot "publish\win-x64-self-contained"
     $fdPublishDir = Join-Path $repoRoot "publish\win-x64-lite"
+    $badgeSvgPath = Join-Path $repoRoot "docs\badges\badges.svg"
+
+    if (Test-Path $badgeSvgPath) {
+        $svgRaw = Get-Content -Path $badgeSvgPath -Raw
+        $svgUpdated = $svgRaw -replace 'v\d+\.\d+\.\d+', "v$Version"
+        if ($svgUpdated -ne $svgRaw) {
+            Set-Content -Path $badgeSvgPath -Value $svgUpdated -NoNewline -Encoding UTF8
+        }
+    }
 
     if (Test-Path $distDir) { Remove-Item -Recurse -Force $distDir }
     if (Test-Path $scPublishDir) { Remove-Item -Recurse -Force $scPublishDir }

@@ -5,25 +5,29 @@ namespace KyChi.Host;
 
 public static class TrayIconGenerator
 {
-    private const string EmbeddedIconResourceName = "KyChi.Assets.kychi.ico";
+    private const string EmbeddedColorIconResource = "KyChi.Assets.kychi.ico";
+    private const string EmbeddedMonoIconResource = "KyChi.Assets.kychi-mono.ico";
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool DestroyIcon(IntPtr hIcon);
 
     public static Icon CreateWindowIcon()
     {
-        using var stream = typeof(TrayIconGenerator).Assembly.GetManifestResourceStream(EmbeddedIconResourceName);
+        using var stream = typeof(TrayIconGenerator).Assembly.GetManifestResourceStream(EmbeddedColorIconResource);
         if (stream is not null)
         {
             return new Icon(stream);
         }
 
-        return CreateBrandIcon(streamingActive: false);
+        return CreateBrandIcon(streamingActive: true);
     }
 
     public static Icon CreateBrandIcon(bool streamingActive = false)
     {
-        using var stream = typeof(TrayIconGenerator).Assembly.GetManifestResourceStream(EmbeddedIconResourceName);
+        var resourceName = streamingActive ? EmbeddedColorIconResource : EmbeddedMonoIconResource;
+        using var stream = typeof(TrayIconGenerator).Assembly.GetManifestResourceStream(resourceName)
+            ?? typeof(TrayIconGenerator).Assembly.GetManifestResourceStream(EmbeddedColorIconResource);
+
         if (stream is not null)
         {
             using var baseIcon = new Icon(stream, new Size(32, 32));

@@ -13,7 +13,7 @@ public enum OverlayBorderStyle
 }
 
 /// <summary>
-/// True 32-bit per-pixel alpha-layered (UpdateLayeredWindow) autopilot HUD that:
+/// True 32-bit per-pixel alpha-layered (UpdateLayeredWindow) autolauncher HUD that:
 /// 1) Remains strictly non-activating and click-through (WS_EX_NOACTIVATE | WS_EX_TRANSPARENT) so
 ///    chiaki-ng NEVER loses foreground focus or controller responsiveness.
 /// 2) Renders a 6-frame animated tiny robot operating a large PS5 DualSense controller (or loads
@@ -237,18 +237,18 @@ public sealed class StreamBorderOverlayForm : Form
                     g.DrawRectangle(crispPen, 2, 2, Width - 5, Height - 5);
                 }
 
-                DrawAutopilotCardWithRobot(g, accent);
+                DrawAutolaunchCardWithRobot(g, accent);
             }
         }
 
         CommitArgbBitmapToLayeredWindow(surface);
     }
 
-    private void DrawAutopilotCardWithRobot(Graphics g, Color accent)
+    private void DrawAutolaunchCardWithRobot(Graphics g, Color accent)
     {
         const int cardW = 480;
         const int cardH = 106;
-        // Centered at top of the stream viewport so it's unmistakable when autopilot is driving vs done!
+        // Centered at top of the stream viewport so it's unmistakable when the autolauncher is driving vs done!
         var cardX = Math.Max(16, (Width - cardW) / 2);
         var cardY = 20;
         var cardRect = new Rectangle(cardX, cardY, cardW, cardH);
@@ -301,9 +301,9 @@ public sealed class StreamBorderOverlayForm : Form
 
         var headerLabel = _style switch
         {
-            OverlayBorderStyle.SuccessEmerald => "KYCHI AUTOPILOT • CONTROLLER IS YOURS!",
-            OverlayBorderStyle.HandoffAmber => "AUTOPILOT STOPPED • CONTROLLER IS YOURS!",
-            _ => "AUTOPILOT DRIVING • HANDS OFF CONTROLLER"
+            OverlayBorderStyle.SuccessEmerald => "KYCHI AUTOLAUNCHER • CONTROLLER IS YOURS!",
+            OverlayBorderStyle.HandoffAmber => "AUTOLAUNCH STOPPED • CONTROLLER IS YOURS!",
+            _ => "AUTOLAUNCHING GAME • HANDS OFF CONTROLLER"
         };
 
         g.DrawString(headerLabel, badgeFont, accentBrush, new RectangleF(textX, cardY + 13, textMaxW, 18));
